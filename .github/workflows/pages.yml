@@ -1,0 +1,119 @@
+name: Build and publish VYBN Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: vybn-pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip pillow
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang git curl xz-utils emscripten libasound2t64 libx11-6 libxkbcommon0 libxcursor1 libxrandr2 libxi6
+
+      - name: Install JieLi toolchain
+        run: tools/get_toolchain.sh "$HOME/.jieli"
+
+      - name: Fetch JieLi AC79 SDK
+        run: |
+          git clone --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 \
+            https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git "$HOME/fw-AC79_AIoT_SDK"
+
+      - name: Build firmware
+        run: |
+          export JIELI_TOOLCHAIN="$HOME/.jieli/toolchain"
+          export AC79_SDK="$HOME/fw-AC79_AIoT_SDK"
+          VERSION="$(tr -d '\r\n' < VYBN_VERSION)"
+          ./build.sh --release "$VERSION"
+          cp "build/felucca-$VERSION.fwsc" build/felucca.fwsc
+          echo "VYBN_VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Build the optional editor audio preview
+        run: python tools/build_preview.py
+
+      - name: Boot the exact package in the shared FM-1 emulator
+        env:
+          FM1_EMU_VERSION: 0.5.1
+        run: |
+          PACKAGE="build/felucca-$VYBN_VERSION.fwsc"
+          mkdir -p "$RUNNER_TEMP/fm1-emu" "$RUNNER_TEMP/vybn-emu-smoke/work"
+          curl -fL --retry 3 \
+            "https://github.com/joakimeriksson/fm1-emu/releases/download/v$FM1_EMU_VERSION/fm1-emu-$FM1_EMU_VERSION-linux-x86_64.tar.gz" \
+            -o "$RUNNER_TEMP/fm1-emu.tar.gz"
+          tar -xzf "$RUNNER_TEMP/fm1-emu.tar.gz" -C "$RUNNER_TEMP/fm1-emu"
+          FM1_LIVE="$(find "$RUNNER_TEMP/fm1-emu" -type f -name fm1-live -print -quit)"
+          test -x "$FM1_LIVE"
+          cd "$RUNNER_TEMP/vybn-emu-smoke"
+          FM1_BENCH_KEYS='1000:C4,1000:E4,1000:G4' \
+            "$FM1_LIVE" --fwsc "$GITHUB_WORKSPACE/$PACKAGE" --shot 4000 2>&1 | tee "$RUNNER_TEMP/fm1-emu-smoke.log"
+          test -s work/panel.ppm
+          grep -Eq 'audio peak over the last 0\.5 s: [1-9][0-9]*' "$RUNNER_TEMP/fm1-emu-smoke.log"
+          echo "VYBN $VYBN_VERSION booted in fm1-emu $FM1_EMU_VERSION; screen capture and nonzero audio peak confirmed."
+
+      - name: Run firmware and web regression tests
+        run: |
+          node web/test_web.mjs
+          node tests/emulator_embed_test.mjs
+          python tests/site_test.py
+          sh tests/run_tests.sh
+
+      - name: Generate the single-page site and matching firmware package
+        run: |
+          VERSION="$VYBN_VERSION"
+          PACKAGE="build/felucca-$VERSION.fwsc"
+          python web/make_site.py "$PACKAGE" "$VERSION" docs
+          mkdir -p docs/firmware
+          cp "$PACKAGE" "docs/firmware/vybn-$VERSION.fwsc"
+          python - "$VERSION" "docs/firmware/vybn-$VERSION.fwsc" <<'PY'
+          import hashlib, json, pathlib, sys
+          version, filename = sys.argv[1], pathlib.Path(sys.argv[2])
+          payload = {
+              "version": version,
+              "file": filename.name,
+              "sha256": hashlib.sha256(filename.read_bytes()).hexdigest(),
+              "status": "built"
+          }
+          pathlib.Path("docs/firmware/latest.json").write_text(
+              json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+          PY
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

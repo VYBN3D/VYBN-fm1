@@ -27,6 +27,27 @@ def check(what, ok):
 check("the editor links the offline file (download)", src.count('download="sloop-editor.html"') == 1)
 check("the installer page links it too",
       (ROOT / "web" / "index_pkg.html").read_text(encoding="utf-8").count('href="../editor/sloop-editor.html"') == 1)
+
+# VYBN Pages is one long page with in-page navigation, not three separate routes.
+hub = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+check("VYBN hub has in-page Emulator, Firmware and Installer anchors",
+      all(f'id="{section}"' in hub and f'href="#{section}"' in hub for section in ("emulator", "firmware", "installer")))
+check("VYBN hub loads firmware package metadata dynamically",
+      'fetch("firmware/latest.json"' in hub and 'firmware/" + encodeURIComponent(release.file)' in hub)
+check("VYBN hub loads its own package into the shared FM-1 WebAssembly emulator",
+      'https://joakimeriksson.github.io/fm1-emu/' in hub and
+      'searchParams.set("package", packageUrl.href)' in hub and
+      'searchParams.set("embed", "1")' in hub and
+      'searchParams.set("name", "VYBN " + release.version)' in hub and
+      'searchParams.set("chip", chipSelect.value)' in hub and
+      'value="uc25hq80"' in hub)
+check("VYBN hub exposes the real emulator audio and panel, not a mock editor iframe",
+      'id="emulator-frame"' in hub and 'allow="autoplay; midi; fullscreen"' in hub and
+      'src="webapp/editor/?mock=1"' not in hub)
+check("VYBN hub uses a pre-existing community FM-1 installer",
+      "w0ts.github.io/optimist/" in hub and "isod89.github.io/sloop-fm1/webapp/installer/" in hub)
+check("VYBN hub is the only top-level experience page",
+      not any((ROOT / "docs" / route / "index.html").exists() for route in ("emulator", "installer")))
 check("offline: the icon font inlined", 'url("fukiai.ttf")' not in off and "font/ttf;base64," in off)
 check("offline: no download link to itself", "<!--DL-->" not in off and 'id="offline"' not in off)
 check("offline: the installer and the font licence online",
@@ -55,7 +76,7 @@ try:
     path = lambda f: (app / f / "index.html") if f.endswith("/") else (app / f)   # noqa: E731
     check("sw.js: stamped with the version", 'const STAMP = "9.9-' in sw and "/*" + "FILES*/" not in sw)
     check("sw.js keeps the installer, the editor, its font, the firmware",
-          {"installer/", "editor/", "editor/fukiai.ttf", "../firmware/sloop-9.9.fwsc"} <= set(files))
+          {"installer/", "editor/", "editor/fukiai.ttf", "../firmware/vybn-9.9.fwsc"} <= set(files))
     check("sw.js: every file it keeps is in the site", all(path(f).is_file() for f in files))
     m = json.loads((app / "sloop.webmanifest").read_text(encoding="utf-8"))
     check("manifest: standalone, starts at the editor, icons 192 and 512 (+ maskable)",

@@ -1,22 +1,21 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* SLOOP boot splash: the logo (tools/gen_logo.py -> sloop_logo.h: 16 colours, RLE runs of
+/* VYBN boot splash: the logo (tools/gen_vybn_logo.py -> sloop_logo.h: 16 colours, RLE runs of
  * (run - 1) << 4 | colour), drawn into the canvas in bands of at most 120 rows. */
 #ifndef UI_SMALL                 /* (2.7) compiled for size: not the audio path (gfx.c UI_SMALL); the host tests: nothing */
 #define UI_SMALL
 #endif
-#ifndef FELUCCA_LOGO_TEXT       /* (2.7) 1: the boot logo as text, "S" and "LOOP" in the four track colours (4.6 KB of flash
-                                 * less: tools/build.py builds so by itself when the flash is full) */
+#ifndef FELUCCA_LOGO_TEXT       /* 1: the compact VYBN wordmark as text (used if the image logo will not fit in flash). */
 #define FELUCCA_LOGO_TEXT 0
 #endif
 #if FELUCCA_LOGO_TEXT
 UI_SMALL static void sloop_logo_draw(uint32_t y0)
 {
-    static const char L[5] = {'S', 'L', 'O', 'O', 'P'};
-    uint32_t i, w = text_w(&FONT_L, "SLOOP"), k = w * 3u <= 232u ? 3u : 2u, h = 32u, off, y, x;
+    static const char L[4] = {'V', 'Y', 'B', 'N'};
+    uint32_t i, w = text_w(&FONT_L, "VYBN"), k = w * 3u <= 232u ? 3u : 2u, h = 32u, off, y, x;
     int32_t px = 0;
     char c[2] = {0, 0};
     cv_begin(240, h * k, C_BLACK);
-    for (i = 0; i < 5u; i++) {                          /* small, at the top left: S white, L O O P the tracks' colours */
+    for (i = 0; i < 4u; i++) {                          /* white V, then the other letters in the track colours */
         c[0] = L[i];
         px = cv_text(px, 0, &FONT_L, c, i ? TE_COL_DEF[i - 1u] : C_WHITE);
     }
@@ -51,7 +50,7 @@ UI_SMALL static void sloop_logo_draw(uint32_t y0)
 }
 #endif
 
-/* the boot screen: the logo, the version, where it comes from */
+/* the boot screen: VYBN logo, firmware version and device label */
 UI_SMALL static void sloop_splash(void)
 {
     lcd_fill(0, 0, 240, 240, C_BLACK);
@@ -61,6 +60,6 @@ UI_SMALL static void sloop_splash(void)
         v += 6;                                         /* "SLOOP 1.0" -> "1.0" under the wordmark */
     cv_begin(240, 36, C_BLACK);
     cv_text(120 - text_w(&FONT_S, v) / 2, 0, &FONT_S, v, RGB(196, 196, 204));
-    cv_text(120 - text_w(&FONT_S, "based on felucca") / 2, 18, &FONT_S, "based on felucca", RGB(96, 96, 104));
+    cv_text(120 - text_w(&FONT_S, "FM-1 GROOVEBOX") / 2, 18, &FONT_S, "FM-1 GROOVEBOX", RGB(96, 96, 104));
     cv_blit(0, 202);
 }

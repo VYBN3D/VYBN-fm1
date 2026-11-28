@@ -1,1 +1,219 @@
-<!doctype html><meta charset="utf-8"><title>SLOOP</title><meta http-equiv="refresh" content="0; url=webapp/installer/"><a href="webapp/installer/">SLOOP installer</a>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09090d">
+<meta name="description" content="VYBN firmware, the real FM-1 WebAssembly emulator and installation guide for the M-VAVE FM-1 groovebox.">
+<title>VYBN | FM-1, reimagined</title>
+<link rel="stylesheet" href="vybn.css">
+</head>
+<body>
+<div class="intro" id="intro" role="dialog" aria-modal="true" aria-label="VYBN psychedelic intro" hidden>
+  <div class="intro-art" aria-hidden="true">
+    <div class="art-layer art-bg"></div>
+    <img class="art-layer art-ring art-ring-far" src="assets/vybn-mandala.svg" alt="">
+    <img class="art-layer art-ring art-ring-mid" src="assets/vybn-mandala.svg" alt="">
+    <img class="art-layer art-ring art-ring-core" src="assets/vybn-mandala.svg" alt="">
+    <div class="art-layer art-blob art-blob-a"></div>
+    <div class="art-layer art-blob art-blob-b"></div>
+  </div>
+  <div class="intro-ui">
+    <img class="intro-logo" src="assets/vybn-logo-white.png" alt="VYBN">
+    <h2 class="intro-title">VYBN</h2>
+    <p class="intro-tag">FM-1, reimagined · an audio-visual world for the M-VAVE FM-1</p>
+    <button class="enter-btn" id="intro-enter" type="button">ENTER VYBN</button>
+    <p class="intro-hint">Enter or Esc skips the intro · original ornamental vector art, drawn for VYBN</p>
+  </div>
+</div>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="#top"><img src="assets/vybn-logo-white.png" alt=""><span>VYBN</span></a>
+  <nav class="nav" aria-label="Main navigation">
+    <a href="#emulator">Emulator</a><a href="#firmware">Firmware</a><a href="#installer">Installer</a><a href="https://github.com/VYBN3D/VYBN-fm1">GitHub</a>
+  </nav>
+</header>
+<main id="top" tabindex="-1">
+<section class="hero">
+  <div class="eyebrow">A new visual dimension for the M-VAVE FM-1</div>
+  <h1>Make sound.<br><span class="gradient">See sound.</span></h1>
+  <p class="lead">VYBN is an experimental firmware and browser-tool project for the FM-1 groovebox. The original instrument stays at the center: its sound engine, sequencer, controls and workflow come first. The visuals get weird. The instrument stays dependable.</p>
+  <div class="jump-links"><a class="action" href="#emulator">Enter the studio</a><a class="quiet-link" href="#firmware">Explore firmware</a><a class="quiet-link" href="#installer">Install &amp; recovery</a></div>
+</section>
+
+<section class="section experience" id="emulator">
+  <div class="eyebrow">01 / Play</div><h2>VYBN Emulator</h2>
+  <p>This runs the actual VYBN firmware package in the shared FM-1 WebAssembly emulator. It emulates the FM-1 CPU, screen, buttons, encoders, flash and audio. No simplified synth model and no separate VYBN sound engine: the same firmware package intended for the hardware is what plays here.</p>
+  <div class="embed-head">
+    <span class="status" id="emulator-status">Waiting for the first successful VYBN firmware build</span>
+    <div class="emulator-actions">
+      <label class="chip-label" for="emulator-chip">FM-1 flash model</label>
+      <select id="emulator-chip"><option value="">Standard / Puya</option><option value="uc25hq80">Newer / UC25HQ80</option></select>
+      <a id="emulator-open" href="https://joakimeriksson.github.io/fm1-emu/" target="_blank" rel="noopener">Open full emulator ↗</a>
+    </div>
+  </div>
+  <div class="emulator-shell" id="emulator-shell">
+  <div class="shell-top" aria-hidden="true">
+    <span class="shell-led"></span>
+    <span class="shell-title">VYBN · FM-1 CONSOLE</span>
+    <span class="shell-sub">SLOOP FOUNDATION · WEBASSEMBLY</span>
+  </div>
+  <div class="emulator-frame-wrap" id="emulator-frame-wrap">
+    <div class="emulator-placeholder" id="emulator-placeholder">
+      <strong>The VYBN synth will appear here.</strong>
+      <span>As soon as a VYBN .fwsc build is available, this section loads it directly into the shared FM-1 emulator.</span>
+      <a href="https://joakimeriksson.github.io/fm1-emu/?fw=felucca" target="_blank" rel="noopener">Explore the emulator with a demo firmware ↗</a>
+    </div>
+    <iframe class="emulator-frame" id="emulator-frame" title="VYBN running in the FM-1 WebAssembly emulator" allow="autoplay; midi; fullscreen" allowfullscreen loading="lazy"></iframe>
+  </div>
+  <div class="shell-legend" role="list" aria-label="FM-1 control guide">
+    <span class="legend-chip" role="listitem"><b>START</b>taps the emulator's Start — browser audio needs this first</span>
+    <span class="legend-chip" role="listitem"><b>SCREEN</b>the FM-1's own display, live in the emulator</span>
+    <span class="legend-chip" role="listitem"><b>KEYS</b>FM-1 transport, pages and synth buttons</span>
+    <span class="legend-chip" role="listitem"><b>ENC</b>turn the encoder to set values</span>
+    <span class="legend-chip" role="listitem"><b>FLASH</b>virtual flash storage lives in your browser, not on hardware</span>
+  </div>
+  </div>
+  <p class="fine">Press Start inside the emulator and allow audio if your browser asks. Browser audio cannot autoplay without a user gesture. Use headphones or speakers; a desktop browser gives the most room for the FM-1 controls. The emulator stores its own virtual flash in your browser, separate from your physical FM-1.</p>
+  <p class="editor-link"><a href="webapp/editor/" target="_blank" rel="noopener">Open the FM-1 preset editor (SLOOP-based) ↗</a> · <a href="https://thefirmwarehub.com/" target="_blank" rel="noopener">Browse the FM-1 Firmware Hub ↗</a> · <a href="https://github.com/joakimeriksson/fm1-emu" target="_blank" rel="noopener">Emulator source &amp; credits ↗</a></p>
+</section>
+
+<section class="section experience" id="firmware">
+  <div class="eyebrow">02 / Build</div><h2>VYBN Firmware</h2>
+  <p>The firmware is built from the SLOOP FM1 foundation. The release pipeline will publish the exact same package to the download and emulator, so the browser always runs the build identified below.</p>
+  <div class="panel">
+    <div class="status">Development build · Not flash-ready</div>
+    <h3>Build and validation</h3>
+    <ul class="list">
+      <li>Upstream FM-1 firmware foundation and compatibility work are present.</li>
+      <li>VYBN boot logo integration is in progress.</li>
+      <li>Full target build requires the JieLi AC79 toolchain and SDK. GitHub Actions will supply these in its build runner.</li>
+      <li>Preset-specific visual scenes and audio-reactive animation are not implemented yet.</li>
+      <li>Two physical FM-1 units are reserved for validation before any release is marked hardware-verified.</li>
+    </ul>
+  </div>
+  <div class="panel release-panel">
+    <h3>Latest web build</h3>
+    <p id="release-status">No successful VYBN firmware build is published yet.</p>
+    <p><a id="firmware-download" href="#firmware" aria-disabled="true">Firmware package not available</a></p>
+    <p class="fine">The build pipeline creates one .fwsc package, computes its SHA-256, and points both this download and the emulator above at that exact file. A failed build or test cannot replace the last successful Pages deployment.</p>
+  </div>
+  <p><a href="https://github.com/VYBN3D/VYBN-fm1">View source repository ↗</a></p>
+</section>
+
+<section class="section experience" id="installer">
+  <div class="eyebrow">03 / Install</div><h2>VYBN Installer &amp; Recovery</h2>
+  <p>We will use an existing community FM-1 flashing website rather than reinventing the USB installer. The external installer will only be recommended for a VYBN package after compatibility is confirmed.</p>
+  <div class="panel">
+    <div class="status">External tool · Compatibility verification required</div>
+    <h3>Optimist FM-1 Workbench</h3>
+    <p>The community workbench includes an FM-1 builder, simulator and custom .fwsc installation. We will verify that it accepts the VYBN-generated package before directing users to flash it.</p>
+    <p><a class="action" href="https://w0ts.github.io/optimist/webapp/installer/" target="_blank" rel="noopener">Open Optimist FM-1 installer ↗</a></p>
+    <p><a href="https://isod89.github.io/sloop-fm1/webapp/installer/" target="_blank" rel="noopener">Upstream SLOOP installer reference ↗</a></p>
+    <p class="fine">This is an external community tool, not a VYBN-built flasher. Do not install experimental firmware until package compatibility has been checked on both physical FM-1 units.</p>
+  </div>
+  <div class="panel">
+    <h3>Hardware test plan</h3>
+    <ul class="list">
+      <li>Back up projects, presets, kits and samples before testing.</li>
+      <li>Confirm USB detection and firmware identity on both FM-1 units.</li>
+      <li>Test normal update, interrupted-update recovery and USB rescue.</li>
+      <li>Confirm original controls, audio, storage, USB/MIDI and recovery behavior.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="section">
+  <h2>Built around the real FM-1</h2>
+  <p>VYBN aims to preserve the original synthesis, effects, sequencer, presets, storage compatibility, USB/MIDI behavior and physical controls while adding a power-on identity and preset-specific, audio-reactive visual worlds.</p>
+  <span class="pill">GPL-3.0</span><span class="pill">M-VAVE FM-1</span><span class="pill">Open source</span><span class="pill">Hardware-first</span>
+</section>
+</main>
+<footer class="foot">The FM-1 emulator is a separate MIT-licensed open-source project by its author, not made by or affiliated with M-VAVE. VYBN firmware remains GPL-3.0 and retains upstream SLOOP attribution and notices. <a href="https://github.com/VYBN3D/VYBN-fm1">VYBN source repository</a>.</footer>
+</div>
+<script>
+(async () => {
+  const status = document.getElementById("release-status");
+  const link = document.getElementById("firmware-download");
+  const emulatorStatus = document.getElementById("emulator-status");
+  const frame = document.getElementById("emulator-frame");
+  const placeholder = document.getElementById("emulator-placeholder");
+  const openEmulator = document.getElementById("emulator-open");
+  const chipSelect = document.getElementById("emulator-chip");
+  try {
+    const response = await fetch("firmware/latest.json", { cache: "no-store" });
+    if (!response.ok) throw new Error("No release metadata");
+    const release = await response.json();
+    if (!release.version || !release.file || !release.sha256 || release.status !== "built") {
+      throw new Error("Incomplete or unsuccessful build metadata");
+    }
+    const packageUrl = new URL("firmware/" + encodeURIComponent(release.file), document.baseURI);
+    const loadEmulator = () => {
+      const emulatorUrl = new URL("https://joakimeriksson.github.io/fm1-emu/");
+      emulatorUrl.searchParams.set("package", packageUrl.href);
+      emulatorUrl.searchParams.set("name", "VYBN " + release.version);
+      emulatorUrl.searchParams.set("embed", "1");
+      if (chipSelect.value) emulatorUrl.searchParams.set("chip", chipSelect.value);
+      frame.src = emulatorUrl.href;
+      openEmulator.href = emulatorUrl.href;
+    };
+    loadEmulator();
+    chipSelect.addEventListener("change", loadEmulator);
+    frame.hidden = false;
+    placeholder.hidden = true;
+    emulatorStatus.textContent = "VYBN " + release.version + " · CI build passed · WebAssembly";
+    link.href = packageUrl.href;
+    link.textContent = "Download VYBN firmware " + release.version;
+    link.removeAttribute("aria-disabled");
+    status.textContent = "Build " + release.version + " · SHA-256: " + release.sha256;
+  } catch (_) {
+    frame.hidden = true;
+    placeholder.hidden = false;
+    emulatorStatus.textContent = "Waiting for the first successful VYBN firmware build";
+    openEmulator.href = "https://joakimeriksson.github.io/fm1-emu/";
+    status.textContent = "No successful VYBN firmware build is published yet.";
+    link.href = "#firmware";
+    link.textContent = "Firmware package not available";
+    link.setAttribute("aria-disabled", "true");
+  }
+})();
+</script>
+<script id="vybn-intro">
+(() => {
+  const intro = document.getElementById("intro");
+  const main = document.getElementById("top");
+  const enterBtn = document.getElementById("intro-enter");
+  const KEY = "vybn-intro-done";
+  if (!intro || !enterBtn) return;
+  const store = { get(v) { try { return sessionStorage.getItem(v); } catch (_) { return null; } }, set(v, x) { try { sessionStorage.setItem(v, x); } catch (_) {} } };
+  const reduced = typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const dismiss = (animate) => {
+    document.body.classList.remove("intro-open");
+    if (main && "inert" in main) main.inert = false;
+    if (animate && !reduced) {
+      intro.classList.add("leaving");
+      window.setTimeout(() => intro.remove(), 900);
+    } else {
+      intro.remove();
+    }
+    const target = main || document.body;
+    if (typeof target.focus === "function") target.focus({ preventScroll: false });
+  };
+  const enter = () => {
+    store.set(KEY, "1");
+    dismiss(true);
+  };
+  if (store.get(KEY) === "1") { dismiss(false); return; }
+  intro.hidden = false;
+  document.body.classList.add("intro-open");
+  if (main && "inert" in main) main.inert = true;
+  enterBtn.addEventListener("click", enter);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") enter();
+  });
+  if (typeof enterBtn.focus === "function") enterBtn.focus();
+})();
+</script>
+</body>
+</html>
