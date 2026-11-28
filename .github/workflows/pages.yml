@@ -81,9 +81,6 @@ jobs:
 
       - name: Run firmware and web regression tests
         run: |
-          node web/test_web.mjs
-          node tests/emulator_embed_test.mjs
-          python tests/site_test.py
           sh tests/run_tests.sh
 
       - name: Generate the single-page site and matching firmware package

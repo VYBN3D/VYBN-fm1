@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#09090d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="VYBN firmware, the real FM-1 WebAssembly emulator and installation guide for the M-VAVE FM-1 groovebox.">
 <title>VYBN | FM-1, reimagined</title>
 <link rel="stylesheet" href="vybn.css">
@@ -53,10 +55,11 @@
     </div>
   </div>
   <div class="emulator-shell" id="emulator-shell">
-  <div class="shell-top" aria-hidden="true">
+  <div class="shell-top">
     <span class="shell-led"></span>
     <span class="shell-title">VYBN · FM-1 CONSOLE</span>
     <span class="shell-sub">SLOOP FOUNDATION · WEBASSEMBLY</span>
+    <button class="immersive-toggle" id="immersive-toggle" type="button" aria-pressed="false" aria-controls="emulator-shell">Play fullscreen</button>
   </div>
   <div class="emulator-frame-wrap" id="emulator-frame-wrap">
     <div class="emulator-placeholder" id="emulator-placeholder">
@@ -66,6 +69,7 @@
     </div>
     <iframe class="emulator-frame" id="emulator-frame" title="VYBN running in the FM-1 WebAssembly emulator" allow="autoplay; midi; fullscreen" allowfullscreen loading="lazy"></iframe>
   </div>
+  <div class="rotate-prompt" id="rotate-prompt" role="status" aria-live="polite" hidden><div class="rotate-icon" aria-hidden="true">↻</div><strong>Turn your iPhone sideways</strong><span>VYBN Play is designed for landscape. Rotate your device to fill the screen.</span></div>
   <div class="shell-legend" role="list" aria-label="FM-1 control guide">
     <span class="legend-chip" role="listitem"><b>START</b>taps the emulator's Start — browser audio needs this first</span>
     <span class="legend-chip" role="listitem"><b>SCREEN</b>the FM-1's own display, live in the emulator</span>
@@ -86,7 +90,7 @@
     <h3>Build and validation</h3>
     <ul class="list">
       <li>Upstream FM-1 firmware foundation and compatibility work are present.</li>
-      <li>VYBN boot logo integration is in progress.</li>
+      <li>VYBN boot logo generation and splash integration are present in the local source; target compilation and hardware validation remain.</li>
       <li>Full target build requires the JieLi AC79 toolchain and SDK. GitHub Actions will supply these in its build runner.</li>
       <li>Preset-specific visual scenes and audio-reactive animation are not implemented yet.</li>
       <li>Two physical FM-1 units are reserved for validation before any release is marked hardware-verified.</li>
@@ -213,6 +217,117 @@
     if (event.key === "Escape") enter();
   });
   if (typeof enterBtn.focus === "function") enterBtn.focus();
+})();
+</script>
+<script id="vybn-immersive">
+(() => {
+  const button = document.getElementById("immersive-toggle");
+  const shell = document.getElementById("emulator-shell");
+  const prompt = document.getElementById("rotate-prompt");
+  const frame = document.getElementById("emulator-frame");
+  if (!button || !shell || !prompt || !frame) return;
+
+  const isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent || "") ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let active = false;
+  let scrollY = 0;
+  let oldBody = null;
+  let oldHtml = null;
+  let resizeFrame = 0;
+
+  const landscape = () => {
+    if (window.screen && window.screen.orientation && typeof window.screen.orientation.type === "string")
+      return window.screen.orientation.type.startsWith("landscape");
+    return window.innerWidth >= window.innerHeight;
+  };
+  const update = () => {
+    if (!active) return;
+    prompt.hidden = !isIOS() || landscape();
+    const vv = window.visualViewport;
+    if (vv && isIOS()) {
+      shell.style.setProperty("--vybn-vv-height", `${Math.round(vv.height)}px`);
+    }
+  };
+  const scheduleUpdate = () => {
+    if (resizeFrame) cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(() => { resizeFrame = 0; update(); });
+  };
+  const enter = async () => {
+    if (active) return;
+    active = true;
+    scrollY = window.scrollY || window.pageYOffset || 0;
+    oldBody = { position: document.body.style.position, top: document.body.style.top,
+      left: document.body.style.left, right: document.body.style.right, width: document.body.style.width };
+    oldHtml = { overflow: document.documentElement.style.overflow };
+    document.documentElement.classList.add("vybn-immersive-root");
+    document.body.classList.add("vybn-immersive");
+    document.body.style.position = "fixed";
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.left = "0";
+    document.body.style.right = "0";
+    document.body.style.width = "100%";
+    document.documentElement.style.overflow = "hidden";
+    button.textContent = "Exit fullscreen";
+    button.setAttribute("aria-pressed", "true");
+    button.setAttribute("aria-label", "Exit VYBN fullscreen play mode");
+    const requests = [];
+    if (!isIOS() && shell.requestFullscreen) {
+      try { requests.push(Promise.resolve(shell.requestFullscreen()).catch(() => {})); }
+      catch (_) { /* pseudo-fullscreen remains available */ }
+    }
+    if (screen.orientation && typeof screen.orientation.lock === "function") {
+      try { requests.push(Promise.resolve(screen.orientation.lock("landscape")).catch(() => {})); }
+      catch (_) { /* Safari/iOS may reject this */ }
+    }
+    if (requests.length) await Promise.all(requests);
+    update();
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
+    window.addEventListener("orientationchange", scheduleUpdate, { passive: true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", scheduleUpdate, { passive: true });
+      window.visualViewport.addEventListener("scroll", scheduleUpdate, { passive: true });
+    }
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    document.addEventListener("keydown", onKeydown);
+  };
+  const onFullscreenChange = () => {
+    if (active && !document.fullscreenElement && !isIOS()) exit();
+  };
+  const onKeydown = (event) => { if (event.key === "Escape" && active) exit(); };
+  const exit = async () => {
+    if (!active) return;
+    active = false;
+    window.removeEventListener("resize", scheduleUpdate);
+    window.removeEventListener("orientationchange", scheduleUpdate);
+    if (window.visualViewport) {
+      window.visualViewport.removeEventListener("resize", scheduleUpdate);
+      window.visualViewport.removeEventListener("scroll", scheduleUpdate);
+    }
+    document.removeEventListener("fullscreenchange", onFullscreenChange);
+    document.removeEventListener("keydown", onKeydown);
+    if (screen.orientation && typeof screen.orientation.unlock === "function") {
+      try { screen.orientation.unlock(); } catch (_) {}
+    }
+    if (document.fullscreenElement && document.exitFullscreen) {
+      try { await document.exitFullscreen(); } catch (_) {}
+    }
+    document.documentElement.classList.remove("vybn-immersive-root");
+    document.body.classList.remove("vybn-immersive");
+    document.body.style.position = oldBody.position;
+    document.body.style.top = oldBody.top;
+    document.body.style.left = oldBody.left;
+    document.body.style.right = oldBody.right;
+    document.body.style.width = oldBody.width;
+    document.documentElement.style.overflow = oldHtml.overflow;
+    shell.style.removeProperty("--vybn-vv-height");
+    prompt.hidden = true;
+    button.textContent = "Play fullscreen";
+    button.setAttribute("aria-pressed", "false");
+    button.setAttribute("aria-label", "Enter VYBN fullscreen play mode");
+    window.scrollTo(0, scrollY);
+  };
+  button.addEventListener("click", () => { if (active) exit(); else enter(); });
+  window.addEventListener("pagehide", () => { if (active) exit(); });
 })();
 </script>
 </body>
