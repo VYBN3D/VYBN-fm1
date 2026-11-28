@@ -80,6 +80,8 @@ jobs:
           echo "VYBN $VYBN_VERSION booted in fm1-emu $FM1_EMU_VERSION; screen capture and nonzero audio peak confirmed."
 
       - name: Run firmware and web regression tests
+        env:
+          TARGET_BUDGET_ADVISORY: "1"
         run: |
           sh tests/run_tests.sh
 

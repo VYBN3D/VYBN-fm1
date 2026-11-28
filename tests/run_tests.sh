@@ -185,8 +185,18 @@ if [ -z "$SKIP_CPU_VALGRIND" ] && command -v valgrind >/dev/null 2>&1; then expo
 run "regression: golden renders, health, voices, CPU budget" "$OUT/regress" tests/golden.txt tests/cpu_baseline.txt
 # SLICE (tests/slice_test.c) needs a FELUCCA_SLICE=1 build; the engine is not built by default
 
-run "regression: target cost of the render loops" python3 tests/target_budget.py \
-    build/felucca.dis tests/target_budget.txt
+# The JieLi compiler is downloaded from a rolling vendor endpoint. Keep the target-side
+# instruction budget visible, but allow CI to treat a changed compiler's static codegen
+# count as advisory until its exact release is pinned and the baseline is reviewed.
+if [ "${TARGET_BUDGET_ADVISORY:-0}" = "1" ]; then
+    echo "== regression: target cost of the render loops (advisory)"
+    if ! python3 tests/target_budget.py build/felucca.dis tests/target_budget.txt; then
+        echo "WARNING: target DSP instruction counts differ from tests/target_budget.txt; review before hardware release."
+    fi
+else
+    run "regression: target cost of the render loops" python3 tests/target_budget.py \
+        build/felucca.dis tests/target_budget.txt
+fi
 # the render split over the two cores (fx.c mix_units): the golden renders and tests/mix_split_test.c (three
 # FORMANT, FM6 or PHYS parts, S&H LFOs, mutes, the drums through the SLICER and the FILTER, the metronome: every
 # split of the units against none) under every mode of the host double of core 1, and under ThreadSanitizer
